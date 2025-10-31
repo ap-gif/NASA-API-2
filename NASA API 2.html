@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NASA Image and Video Library API サンプル</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; margin: 24px; background: #f7f9fb; color: #111; }
+    h1 { font-size: 20px; margin-bottom: 8px; }
+    .search-box { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    input[type="text"] { flex: 1; padding: 8px 10px; font-size: 15px; border-radius: 6px; border: 1px solid #ccc; background: #fff; }
+    button { padding: 8px 14px; border: none; background: #2563eb; color: #fff; border-radius: 6px; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    #results { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+    .card { background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: transform 0.2s; }
+    .card:hover { transform: translateY(-4px); }
+    .thumb { width: 100%; aspect-ratio: 16/9; object-fit: cover; }
+    .card-content { padding: 10px 12px; }
+    .title { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+    .desc { font-size: 12px; color: #555; }
+    .meta { font-size: 11px; color: #777; margin-top: 6px; }
+    .link { text-decoration: none; color: #2563eb; font-size: 12px; }
+    .center { text-align: center; color: #555; margin-top: 16px; }
+  </style>
+</head>
+<body>
+
+  <h1>🚀 NASA Image and Video Library API サンプル</h1>
+  <div class="search-box">
+    <input type="text" id="query" placeholder="キーワードを入力 (例: moon, mars, aurora...)" />
+    <button id="searchBtn">検索</button>
+  </div>
+
+  <div id="status" class="center">検索キーワードを入力して「検索」をクリックしてください。</div>
+  <div id="results"></div>
+
+  <script>
+    const queryInput = document.getElementById('query');
+    const searchBtn = document.getElementById('searchBtn');
+    const resultsDiv = document.getElementById('results');
+    const statusDiv = document.getElementById('status');
+
+    async function searchNASAImages(query) {
+      statusDiv.textContent = '🔍 NASAデータを取得中...';
+      resultsDiv.innerHTML = '';
+      try {
+        const url = `https://images-api.nasa.gov/search?q=${encodeURIComponent(query)}&media_type=image,video`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        const items = data.collection.items;
+        if (!items || items.length === 0) {
+          statusDiv.textContent = '該当するデータが見つかりませんでした。';
+          return;
+        }
+
+        statusDiv.textContent = `🔭 ${items.length} 件の結果が見つかりました。`;
+        resultsDiv.innerHTML = '';
+
+        for (const item of items) {
+          const info = item.data[0];
+          const thumb = item.links && item.links[0] ? item.links[0].href : '';
+          const title = info.title || '無題';
+          const desc = info.description ? info.description.substring(0, 120) + '…' : '説明なし';
+          const date = info.date_created ? new Date(info.date_created).toLocaleDateString() : '日付不明';
+          const nasaId = info.nasa_id;
+          const mediaType = info.media_type;
+          const detailUrl = `https://images.nasa.gov/details-${nasaId}.html`;
+
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `
+            ${thumb ? `<img src="${thumb}" alt="${title}" class="thumb" />` : ''}
+            <div class="card-content">
+              <div class="title">${title}</div>
+              <div class="desc">${desc}</div>
+              <div class="meta">📅 ${date} | 📁 ${mediaType.toUpperCase()}</div>
+              <div><a href="${detailUrl}" target="_blank" rel="noopener" class="link">詳細ページを開く →</a></div>
+            </div>
+          `;
+          resultsDiv.appendChild(card);
+        }
+
+      } catch (err) {
+        console.error(err);
+        statusDiv.textContent = `エラー: ${err.message}`;
+      }
+    }
+
+    searchBtn.addEventListener('click', () => {
+      const q = queryInput.value.trim();
+      if (!q) {
+        alert('検索キーワードを入力してください。');
+        return;
+      }
+      searchNASAImages(q);
+    });
+
+    // Enterキーでも検索可能に
+    queryInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') searchBtn.click();
+    });
+  </script>
+</body>
+</html>
